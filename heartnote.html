@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f43f5e" />
+  <title>心記 HeartNote</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            rose: {
+              50: '#fff1f2',
+              100: '#ffe4e6',
+              200: '#fecdd3',
+              300: '#fda4af',
+              400: '#fb7185',
+              500: '#f43f5e',
+              600: '#e11d48',
+            },
+            mist: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              200: '#bae0fd',
+              500: '#3b82f6',
+              600: '#2563eb',
+            },
+            lavender: {
+              100: '#f3e8ff',
+              200: '#e9d5ff',
+              500: '#a855f7',
+              600: '#9333ea',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 隱藏捲軸但保留捲動功能 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* 手機觸控回饋與防止雙擊縮放 */
+    body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-800 dark:bg-stone-950 dark:text-stone-100 font-sans antialiased transition-colors duration-200 selection:bg-rose-200 selection:text-rose-900">
+
+  <!-- PIN 碼隱私鎖覆蓋層 -->
+  <div id="pin-lock-screen" class="fixed inset-0 z-[100] hidden flex-col items-center justify-center bg-stone-50/95 dark:bg-stone-950/95 backdrop-blur-md px-6">
+    <div class="w-full max-w-xs flex flex-col items-center">
+      <div class="w-16 h-16 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-500 flex items-center justify-center mb-4 shadow-sm">
+        <i data-lucide="lock" class="w-8 h-8"></i>
+      </div>
+      <h2 class="text-xl font-bold mb-1">心記 HeartNote</h2>
+      <p id="pin-lock-msg" class="text-sm text-stone-500 dark:text-stone-400 mb-6">請輸入 4 位數密碼解鎖</p>
+      
+      <!-- 密碼圓點 -->
+      <div id="pin-dots" class="flex gap-4 mb-8">
+        <div class="w-4 h-4 rounded-full border-2 border-rose-300 dark:border-rose-700 transition-all"></div>
+        <div class="w-4 h-4 rounded-full border-2 border-rose-300 dark:border-rose-700 transition-all"></div>
+        <div class="w-4 h-4 rounded-full border-2 border-rose-300 dark:border-rose-700 transition-all"></div>
+        <div class="w-4 h-4 rounded-full border-2 border-rose-300 dark:border-rose-700 transition-all"></div>
+      </div>
+
+      <!-- 數字鍵盤 -->
+      <div class="grid grid-cols-3 gap-4 w-full">
+        <button onclick="handlePinInput('1')" class="h-16 rounded-2xl bg-white dark:bg-stone-900 shadow-sm border border-stone-200/80 dark:border-stone-800 text-2xl font-semibold active:scale-95 transition">1</button>
+        <button onclick="handlePinInput('2')" class="h-16 rounded-2xl bg-white dark:bg-stone-900 shadow-sm border border-stone-200/80 dark:border-stone-800 text-2xl font-semibold active:scale-95 transition">2</button>
+        <button onclick="handlePinInput('3')" class="h-16 rounded-2xl bg-white dark:bg-stone-900 shadow-sm border border-stone-200/80 dark:border-stone-800 text-2xl font-semibold active:scale-95 transition">3</button>
+        <button onclick="handlePinInput('4')" class="h-16 rounded-2xl bg-white dark:bg-stone-900 shadow-sm border border-stone-200/80 dark:border-stone-800 text-2xl font-semibold active:scale-95 transition">4</button>
+        <button onclick="handlePinInput('5')" class="h-16 rounded-2xl bg-white dark:bg-stone-900 shadow-sm border border-stone-200/80 dark:border-stone-800 text-2xl font-semibold active:scale-95 transition">5</button>
+        <button onclick="handlePinInput('6')" class="h-16 rounded-2xl bg-white dark:bg-stone-900 shadow-sm border border-stone-200/80 dark:border-stone-800 text-2xl font-semibold active:scale-95 transition">6</button>
+        <button onclick="handlePinInput('7')" class="h-16 rounded-2xl bg-white dark:bg-stone-900 shadow-sm border border-stone-200/80 dark:border-stone-800 text-2xl font-semibold active:scale-95 transition">7</button>
+        <button onclick="handlePinInput('8')" class="h-16 rounded-2xl bg-white dark:bg-stone-900 shadow-sm border border-stone-200/80 dark:border-stone-800 text-2xl font-semibold active:scale-95 transition">8</button>
+        <button onclick="handlePinInput('9')" class="h-16 rounded-2xl bg-white dark:bg-stone-900 shadow-sm border border-stone-200/80 dark:border-stone-800 text-2xl font-semibold active:scale-95 transition">9</button>
+        <div></div>
+        <button onclick="handlePinInput('0')" class="h-16 rounded-2xl bg-white dark:bg-stone-900 shadow-sm border border-stone-200/80 dark:border-stone-800 text-2xl font-semibold active:scale-95 transition">0</button>
+        <button onclick="handlePinDelete()" class="h-16 rounded-2xl bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 flex items-center justify-center active:scale-95 transition">
+          <i data-lucide="delete" class="w-6 h-6"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主容器 (手機優先置中) -->
+  <div class="max-w-md mx-auto min-h-screen flex flex-col relative pb-24">
+
+    <!-- 頂部標題列 -->
+    <header class="sticky top-0 z-30 bg-stone-50/85 dark:bg-stone-950/85 backdrop-blur-md px-5 py-3.5 flex items-center justify-between border-b border-stone-200/50 dark:border-stone-800/50">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-rose-400 to-rose-500 text-white flex items-center justify-center shadow-sm shadow-rose-500/20">
+          <i data-lucide="heart" class="w-4 h-4 fill-current"></i>
+        </div>
+        <div>
+          <h1 id="header-title" class="text-base font-bold leading-tight">心記 HeartNote</h1>
+          <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-none mt-0.5">本地端私密紀錄</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleTheme()" class="p-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 text-stone-600 dark:text-stone-300 active:scale-95 transition" aria-label="切換深色模式">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 內容區 -->
+    <main id="app-content" class="flex-1 px-4 pt-4 space-y-4">
+      <!-- 動態渲染各分頁內容 -->
+    </main>
+
+    <!-- 底部導覽列 -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 safe-bottom bg-white/90 dark:bg-stone-900/90 backdrop-blur-md border-t border-stone-200/80 dark:border-stone-800">
+      <div class="max-w-md mx-auto grid grid-cols-5 h-16 px-1">
+        <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center gap-1 text-rose-500 transition">
+          <i data-lucide="home" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium">總覽</span>
+        </button>
+        <button onclick="switchTab('calendar')" data-tab="calendar" class="nav-btn flex flex-col items-center justify-center gap-1 text-stone-400 dark:text-stone-500 transition">
+          <i data-lucide="calendar-days" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium">日曆</span>
+        </button>
+        <button onclick="switchTab('girlfriend')" data-tab="girlfriend" class="nav-btn flex flex-col items-center justify-center gap-1 text-stone-400 dark:text-stone-500 transition">
+          <i data-lucide="heart" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium">女友</span>
+        </button>
+        <button onclick="switchTab('friends')" data-tab="friends" class="nav-btn flex flex-col items-center justify-center gap-1 text-stone-400 dark:text-stone-500 transition">
+          <i data-lucide="users" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium">朋友</span>
+        </button>
+        <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-stone-400 dark:text-stone-500 transition">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium">設定</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- 通用 Modal 彈窗 -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 hidden bg-stone-900/40 dark:bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event)">
+    <div id="modal-box" class="w-full max-w-md bg-white dark:bg-stone-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-stone-200/80 dark:border-stone-800 max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between shrink-0">
+        <h3 id="modal-title" class="text-base font-bold">標題</h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto flex-1 space-y-4">
+        <!-- 動態表單內容 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示訊息 -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] hidden px-4 py-2.5 rounded-2xl bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-900 text-xs font-medium shadow-lg flex items-center gap-2 transition-all">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+    <span id="toast-text">已儲存</span>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. 資料狀態與本地端儲存 (LocalStorage)
+       ========================================================================== */
+    const STORAGE_KEY = 'heartnote_local_data_v1';
+
+    // 取得今天日期字串 YYYY-MM-DD (依本地時區)
+    function getTodayStr() {
+      const d = new Date();
+      return formatDate(d);
+    }
+
+    function formatDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDate(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(dateStr, days) {
+      const d = parseDate(dateStr);
+      d.setDate(d.getDate() + days);
+      return formatDate(d);
+    }
+
+    function diffDays(dateStrA, dateStrB) {
+      // dateStrA - dateStrB
+      const a = parseDate(dateStrA);
+      const b = parseDate(dateStrB);
+      return Math.round((a - b) / (1000 * 60 * 60 * 24));
+    }
+
+    // 預設示範資料（僅在完全無資料時載入）
+    function getDefaultData() {
+      const today = getTodayStr();
+      const lastPeriod = addDays(today, -25); // 讓首頁能示範「經期快到了」貼心提醒
+      const anniversary = addDays(today, -412);
+      return {
+        settings: {
+          theme: 'light',
+          pinEnabled: false,
+          pinCode: ''
+        },
+        girlfriend: {
+          nickname: '小晴',
+          birthday: '1999-05-20',
+          bloodType: 'O',
+          clothesSize: 'M',
+          shoeSize: '23.5 cm',
+          anniversaryDate: anniversary,
+          periodSettings: {
+            cycleLength: 28,
+            duration: 5
+          },
+          periodHistory: [
+            lastPeriod,
+            addDays(lastPeriod, -28),
+            addDays(lastPeriod, -56)
+          ],
+          preferences: {
+            food: ['抹茶甜點', '日式拉麵（濃湯）', '鮭魚生魚片'],
+            drink: ['微糖少冰・焙茶拿鐵', '無糖去冰・四季春茶'],
+            style: ['奶油白、莫蘭迪粉', '簡約日系', '無印良品'],
+            wishlist: ['新款拍立得底片', '香氛蠟燭（木質調）'],
+            taboos: ['不吃香菜', '對蝦殼輕微過敏', '不喜歡吵雜的餐廳']
+          }
+        },
+        friends: [
+          {
+            id: 'f_1',
+            name: '阿哲',
+            category: '大學同學',
+            birthday: '1998-11-12',
+            preferences: '愛喝黑咖啡、吃重辣火鍋、喜歡露營',
+            memo: '下次見面記得把他的 Switch 遊戲片還他'
+          },
+          {
+            id: 'f_2',
+            name: '思妤',
+            category: '公司同事',
+            birthday: '1997-08-03',
+            preferences: '不吃牛肉、愛逛展覽與早午餐',
+            memo: '跟男友剛搬家，可以送居家小物'
+          }
+        ],
+        events: [
+          {
+            id: 'ev_1',
+            date: addDays(today, 2),
+            title: '信義區看電影＋吃晚餐',
+            type: 'gf_date',
+            friendId: '',
+            note: '記得先訂位，她想吃那家義大利麵'
+          },
+          {
+            id: 'ev_2',
+            date: addDays(today, 6),
+            title: '跟阿哲吃麻辣鍋',
+            type: 'friend_hangout',
+            friendId: 'f_1',
+            note: '晚上 7 點在捷運站出口集合'
+          },
+          {
+            id: 'ev_3',
+            date: addDays(today, -14),
+            title: '華山看展覽喝咖啡',
+            type: 'friend_hangout',
+            friendId: 'f_2',
+            note: '聊得很開心，下次約板橋早午餐'
+          }
+        ]
+      };
+    }
+
+    let appData = null;
+    let currentTab = 'home';
+    let calendarViewDate = new Date(); // 目前檢視的月份
+    let selectedCalendarDate = getTodayStr(); // 日曆上點選的日期
+    let isUnlocked = false;
+    let enteredPin = '';
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          appData = JSON.parse(raw);
+          // 補齊可能缺漏的欄位
+          if (!appData.settings) appData.settings = { theme: 'light', pinEnabled: false, pinCode: '' };
+          if (!appData.events) appData.events = [];
+          if (!appData.friends) appData.friends = [];
+        } else {
+          appData = getDefaultData();
+          saveData();
+        }
+      } catch (e) {
+        console.error('讀取資料失敗，使用預設值', e);
+        appData = getDefaultData();
+      }
+      applyTheme();
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {
+        showToast('儲存失敗，空間可能已滿');
+      }
+    }
+
+    function applyTheme() {
+      if (appData.settings.theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    function toggleTheme() {
+      appData.settings.theme = appData.settings.theme === 'dark' ? 'light' : 'dark';
+      saveData();
+      applyTheme();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      el.classList.remove('hidden');
+      lucide.createIcons();
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2200);
+    }
+
+    /* ==========================================================================
+       2. 經期試算與日曆邏輯
+       ========================================================================== */
+    function getCyclePredictions() {
+      const gf = appData.girlfriend;
+      const cycleLen = Math.max(20, Math.min(45, Number(gf.periodSettings.cycleLength) || 28));
+      const duration = Math.max(2, Math.min(10, Number(gf.periodSettings.duration) || 5));
+      const history = [...(gf.periodHistory || [])].sort(); // 由舊到新
+
+      const actualPeriodDates = new Set();
+      const predictedPeriodDates = new Set();
+      const ovulationDates = new Set();
+
+      // 標記歷史實際經期
+      history.forEach(startStr => {
+        for (let i = 0; i < duration; i++) {
+          actualPeriodDates.add(addDays(startStr, i));
+        }
+      });
+
+      let nextPeriodStart = null;
+      if (history.length > 0) {
+        const latestStart = history[history.length - 1];
+        // 往未來推算 3 個週期
+        for (let c = 1; c <= 3; c++) {
+          const pStart = addDays(latestStart, c * cycleLen);
+          if (c === 1) nextPeriodStart = pStart;
+          for (let i = 0; i < duration; i++) {
+            predictedPeriodDates.add(addDays(pStart, i));
+          }
+          // 排卵日通常在下次經期前 14 天，標記前後 2 天 (共 5 天排卵期區間)
+          const ovuDay = addDays(pStart, -14);
+          for (let j = -2; j <= 2; j++) {
+            ovulationDates.add(addDays(ovuDay, j));
+          }
+        }
+        // 也補上目前週期的排卵期
+        const currOvu = addDays(addDays(latestStart, cycleLen), -14);
+        for (let j = -2; j <= 2; j++) {
+          const dStr = addDays(currOvu, j);
+          if (!actualPeriodDates.has(dStr)) ovulationDates.add(dStr);
+        }
+      }
+
+      // 計算今天的狀態
+      const today = getTodayStr();
+      let statusLabel = '尚無經期紀錄';
+      let daysUntilNext = null;
+      let inPeriod = false;
+      let periodDay = 0;
+
+      if (actualPeriodDates.has(today)) {
+        inPeriod = true;
+        // 找最新開始日
+        for (let i = history.length - 1; i >= 0; i--) {
+          const diff = diffDays(today, history[i]);
+          if (diff >= 0 && diff < duration) {
+            periodDay = diff + 1;
+            break;
+          }
+        }
+        statusLabel = `經期中（第 ${periodDay} 天）`;
+      } else if (predictedPeriodDates.has(today)) {
+        inPeriod = true;
+        statusLabel = '預估經期中';
+      } else if (ovulationDates.has(today)) {
+        statusLabel = '預估排卵期';
+      } else if (nextPeriodStart) {
+        daysUntilNext = diffDays(nextPeriodStart, today);
+        if (daysUntilNext > 0) {
+          statusLabel = `安全期・距下次預估 ${daysUntilNext} 天`;
+        } else if (daysUntilNext === 0) {
+          statusLabel = '預估今日經期開始';
+        } else {
+          statusLabel = `已延遲 ${Math.abs(daysUntilNext)} 天`;
+        }
+      }
+
+      return {
+        actualPeriodDates,
+        predictedPeriodDates,
+        ovulationDates,
+        nextPeriodStart,
+        daysUntilNext,
+        inPeriod,
+        statusLabel,
+        history
+      };
+    }
+
+    // 計算距離下次某個年度日期（如生日、週年紀念日）還有幾天
+    function getDaysUntilAnnual(dateStr) {
+      if (!dateStr) return null;
+      const today = getTodayStr();
+      const todayD = parseDate(today);
+      const [, m, d] = dateStr.split('-').map(Number);
+      let target = new Date(todayD.getFullYear(), m - 1, d);
+      if (target < todayD) {
+        target = new Date(todayD.getFullYear() + 1, m - 1, d);
+      }
+      return Math.round((target - todayD) / (1000 * 60 * 60 * 24));
+    }
+
+    /* ==========================================================================
+       3. 分頁切換與畫面渲染
+       ========================================================================== */
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.classList.add('text-rose-500');
+          btn.classList.remove('text-stone-400', 'dark:text-stone-500');
+        } else {
+          btn.classList.remove('text-rose-500');
+          btn.classList.add('text-stone-400', 'dark:text-stone-500');
+        }
+      });
+
+      const titles = {
+        home: '心記 HeartNote',
+        calendar: '獨立日曆',
+        girlfriend: '女友專區',
+        friends: '朋友清單',
+        settings: '設定與備份'
+      };
+      document.getElementById('header-title').textContent = titles[tab] || '心記 HeartNote';
+      renderCurrentTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCurrentTab() {
+      const container = document.getElementById('app-content');
+      if (currentTab === 'home') container.innerHTML = renderHome();
+      else if (currentTab === 'calendar') container.innerHTML = renderCalendar();
+      else if (currentTab === 'girlfriend') container.innerHTML = renderGirlfriend();
+      else if (currentTab === 'friends') container.innerHTML = renderFriends();
+      else if (currentTab === 'settings') container.innerHTML = renderSettings();
+      lucide.createIcons();
+    }
+
+    /* ---------- 總覽（首頁） ---------- */
+    function renderHome() {
+      const today = getTodayStr();
+      const gf = appData.girlfriend;
+      const daysTogether = gf.anniversaryDate ? diffDays(today, gf.anniversaryDate) + 1 : 0;
+      const nextAnni = getDaysUntilAnnual(gf.anniversaryDate);
+      const nextBday = getDaysUntilAnnual(gf.birthday);
+      const cycle = getCyclePredictions();
+
+      // 貼心提醒條件：經期中或距離下次預估 <= 5 天
+      let reminderHtml = '';
+      if (cycle.inPeriod || (cycle.daysUntilNext !== null && cycle.daysUntilNext <= 5 && cycle.daysUntilNext >= -7)) {
+        const msg = cycle.inPeriod
+          ? `${gf.nickname}目前正值${cycle.statusLabel}，記得多關心她、準備溫熱飲或暖暖包喔！`
+          : cycle.daysUntilNext === 0
+          ? `今天預估是${gf.nickname}的經期第一天，記得多給點溫暖陪伴。`
+          : cycle.daysUntilNext < 0
+          ? `${gf.nickname}的預估經期已延遲 ${Math.abs(cycle.daysUntilNext)} 天，可以關心一下她的狀況。`
+          : `距離${gf.nickname}下次預估經期只剩 ${cycle.daysUntilNext} 天，可以提前準備熱飲或暖暖包。`;
+        reminderHtml = `
+          <div class="rounded-2xl bg-gradient-to-r from-lavender-100 to-rose-50 dark:from-purple-950/40 dark:to-rose-950/40 border border-rose-200/60 dark:border-rose-900/40 p-4 flex items-start gap-3 animate-fade-in">
+            <div class="w-9 h-9 rounded-xl bg-white dark:bg-stone-900 text-rose-500 flex items-center justify-center shrink-0 shadow-xs">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <div class="text-xs leading-relaxed">
+              <p class="font-bold text-rose-700 dark:text-rose-300 mb-0.5">貼心經期提醒</p>
+              <p class="text-stone-700 dark:text-stone-300">${msg}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      // 未來 14 天的事件
+      const end14 = addDays(today, 14);
+      const upcoming = appData.events
+        .filter(ev => ev.date >= today && ev.date <= end14)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const upcomingHtml = upcoming.length === 0
+        ? `<div class="text-center py-6 text-xs text-stone-400">未來 14 天暫無排程，點上方按鈕快速新增吧</div>`
+        : upcoming.map(ev => {
+            const isGf = ev.type === 'gf_date' || ev.type === 'anniversary';
+            const friend = ev.friendId ? appData.friends.find(f => f.id === ev.friendId) : null;
+            const daysAway = diffDays(ev.date, today);
+            const dayTag = daysAway === 0 ? '今天' : daysAway === 1 ? '明天' : `${daysAway} 天後`;
+            return `
+              <div onclick="openEventDetailModal('${ev.id}')" class="flex items-center justify-between p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-100 dark:border-stone-800 active:scale-[0.98] transition cursor-pointer">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-2.5 h-2.5 rounded-full shrink-0 ${isGf ? 'bg-rose-500' : 'bg-mist-500'}"></div>
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold truncate">${escapeHtml(ev.title)}</p>
+                    <p class="text-[11px] text-stone-500 dark:text-stone-400">${ev.date} ${friend ? `・${escapeHtml(friend.name)}` : ''}</p>
+                  </div>
+                </div>
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-lg shrink-0 ${isGf ? 'bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-mist-100 text-mist-600 dark:bg-blue-900/40 dark:text-blue-300'}">${dayTag}</span>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <div class="space-y-4 animate-fade-in">
+          <!-- 在一起天數大卡片 -->
+          <div class="rounded-3xl bg-gradient-to-br from-rose-500 to-rose-400 text-white p-5 shadow-lg shadow-rose-500/20 relative overflow-hidden">
+            <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-white/10"></div>
+            <div class="absolute right-8 -top-4 w-16 h-16 rounded-full bg-white/10"></div>
+            <div class="relative z-10">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium bg-white/20 backdrop-blur-xs px-2.5 py-1 rounded-full">與 ${escapeHtml(gf.nickname)} 在一起</span>
+                <i data-lucide="heart" class="w-5 h-5 fill-white/90 text-white/90"></i>
+              </div>
+              <div class="flex items-baseline gap-1.5 mb-4">
+                <span class="text-4xl font-bold tracking-tight">${daysTogether}</span>
+                <span class="text-sm font-medium text-rose-100">天</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-white/20 text-xs">
+                <div>
+                  <p class="text-rose-100 text-[11px]">下次週年紀念</p>
+                  <p class="font-semibold mt-0.5">${nextAnni === 0 ? '就是今天！' : `還有 ${nextAnni ?? '-'} 天`}</p>
+                </div>
+                <div>
+                  <p class="text-rose-100 text-[11px]">${escapeHtml(gf.nickname)} 的生日</p>
+                  <p class="font-semibold mt-0.5">${nextBday === 0 ? '就是今天！' : `還有 ${nextBday ?? '-'} 天`}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          ${reminderHtml}
+
+          <!-- 快速操作 -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <button onclick="openAddEventModal('${today}', 'gf_date')" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-xs active:scale-95 transition">
+              <div class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-500 flex items-center justify-center">
+                <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-semibold">新增約會</span>
+            </button>
+            <button onclick="quickLogPeriodToday()" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-xs active:scale-95 transition">
+              <div class="w-9 h-9 rounded-xl bg-lavender-100 dark:bg-purple-900/30 text-lavender-600 dark:text-purple-400 flex items-center justify-center">
+                <i data-lucide="droplet" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-semibold">記錄經期</span>
+            </button>
+            <button onclick="openAddEventModal('${today}', 'friend_hangout')" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-xs active:scale-95 transition">
+              <div class="w-9 h-9 rounded-xl bg-mist-50 dark:bg-blue-900/30 text-mist-500 flex items-center justify-center">
+                <i data-lucide="users" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-semibold">朋友聚會</span>
+            </button>
+          </div>
+
+          <!-- 近期約會與聚會 -->
+          <div class="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 p-4 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold flex items-center gap-1.5">
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-rose-500"></i>
+                近期行程（14 天內）
+              </h2>
+              <button onclick="switchTab('calendar')" class="text-xs text-rose-500 font-medium">查看日曆</button>
+            </div>
+            <div class="space-y-2">
+              ${upcomingHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------- 獨立視覺化日曆 ---------- */
+    function renderCalendar() {
+      const year = calendarViewDate.getFullYear();
+      const month = calendarViewDate.getMonth();
+      const today = getTodayStr();
+      const cycle = getCyclePredictions();
+
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const startWeekday = firstDay.getDay(); // 0=週日
+      const totalDays = lastDay.getDate();
+
+      // 建立該月事件對應表
+      const eventMap = {};
+      appData.events.forEach(ev => {
+        if (!eventMap[ev.date]) eventMap[ev.date] = [];
+        eventMap[ev.date].push(ev);
+      });
+
+      const cells = [];
+      for (let i = 0; i < startWeekday; i++) {
+        cells.push(`<div class="h-11"></div>`);
+      }
+
+      for (let d = 1; d <= totalDays; d++) {
+        const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const isSelected = dStr === selectedCalendarDate;
+        const isToday = dStr === today;
+        const isActualPeriod = cycle.actualPeriodDates.has(dStr);
+        const isPredPeriod = !isActualPeriod && cycle.predictedPeriodDates.has(dStr);
+        const isOvu = !isActualPeriod && !isPredPeriod && cycle.ovulationDates.has(dStr);
+        const dayEvents = eventMap[dStr] || [];
+        const hasGf = dayEvents.some(e => e.type === 'gf_date' || e.type === 'anniversary');
+        const hasFriend = dayEvents.some(e => e.type === 'friend_hangout');
+
+        let bgClass = 'hover:bg-stone-100 dark:hover:bg-stone-800';
+        if (isActualPeriod) bgClass = 'bg-rose-100/90 dark:bg-rose-900/40 text-rose-800 dark:text-rose-200';
+        else if (isPredPeriod) bgClass = 'bg-rose-50 dark:bg-rose-950/30 border border-dashed border-rose-300 dark:border-rose-800';
+        else if (isOvu) bgClass = 'bg-lavender-100/80 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200';
+
+        const ringClass = isSelected ? 'ring-2 ring-rose-500 font-bold' : isToday ? 'ring-1 ring-stone-400 dark:ring-stone-500 font-bold' : '';
+
+        cells.push(`
+          <button onclick="selectCalendarDate('${dStr}')" class="h-11 rounded-xl flex flex-col items-center justify-center relative transition active:scale-95 ${bgClass} ${ringClass}">
+            <span class="text-xs leading-none">${d}</span>
+            <div class="flex gap-1 mt-1 h-1.5">
+              ${hasGf ? '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>' : ''}
+              ${hasFriend ? '<span class="w-1.5 h-1.5 rounded-full bg-mist-500"></span>' : ''}
+            </div>
+          </button>
+        `);
+      }
+
+      // 選取日期的詳情
+      const selEvents = eventMap[selectedCalendarDate] || [];
+      let selStatusTags = [];
+      if (cycle.actualPeriodDates.has(selectedCalendarDate)) {
+        selStatusTags.push('<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300 font-medium">實際經期</span>');
+      } else if (cycle.predictedPeriodDates.has(selectedCalendarDate)) {
+        selStatusTags.push('<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-500 dark:bg-rose-950/40 dark:border-rose-800 font-medium">預估經期</span>');
+      } else if (cycle.ovulationDates.has(selectedCalendarDate)) {
+        selStatusTags.push('<span class="text-[10px] px-2 py-0.5 rounded-full bg-lavender-100 text-lavender-600 dark:bg-purple-900/40 dark:text-purple-300 font-medium">預估排卵期</span>');
+      }
+
+      const selEventsHtml = selEvents.length === 0
+        ? `<p class="text-xs text-stone-400 py-3 text-center">這天目前沒有任何紀錄</p>`
+        : selEvents.map(ev => {
+            const isGf = ev.type === 'gf_date' || ev.type === 'anniversary';
+            const friend = ev.friendId ? appData.friends.find(f => f.id === ev.friendId) : null;
+            return `
+              <div onclick="openEventDetailModal('${ev.id}')" class="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-100 dark:border-stone-800 flex items-center justify-between cursor-pointer active:scale-[0.98] transition">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0 ${isGf ? 'bg-rose-500' : 'bg-mist-500'}"></span>
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold truncate">${escapeHtml(ev.title)}</p>
+                    <p class="text-[11px] text-stone-500 dark:text-stone-400">${isGf ? (ev.type === 'anniversary' ? '重要紀念日' : '女友約會') : `朋友聚會${friend ? `・${escapeHtml(friend.name)}` : ''}`}</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-stone-400 shrink-0"></i>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <div class="space-y-4 animate-fade-in">
+          <div class="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 p-4 shadow-xs">
+            <!-- 月份切換列 -->
+            <div class="flex items-center justify-between mb-4">
+              <button onclick="changeCalendarMonth(-1)" class="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 active:scale-95 transition">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <div class="text-center">
+                <h2 class="text-base font-bold">${year} 年 ${month + 1} 月</h2>
+                <button onclick="goTodayCalendar()" class="text-[11px] text-rose-500 font-medium">回到今天</button>
+              </div>
+              <button onclick="changeCalendarMonth(1)" class="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 active:scale-95 transition">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- 星期標題 -->
+            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-stone-400 mb-2">
+              <div class="text-rose-400">日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div class="text-mist-500">六</div>
+            </div>
+
+            <!-- 日期格子 -->
+            <div class="grid grid-cols-7 gap-1">
+              ${cells.join('')}
+            </div>
+
+            <!-- 圖例 -->
+            <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 text-[10px] text-stone-500 dark:text-stone-400">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>女友約會/紀念</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-mist-500"></span>朋友聚會</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-rose-100 border border-rose-300"></span>經期</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-lavender-100 border border-purple-200"></span>排卵期</span>
+            </div>
+          </div>
+
+          <!-- 選取日期的詳情面板 -->
+          <div class="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 p-4 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold">${selectedCalendarDate}</h3>
+                <div class="flex gap-1.5 mt-1">${selStatusTags.join('')}</div>
+              </div>
+              <button onclick="openAddEventModal('${selectedCalendarDate}')" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-semibold flex items-center gap-1 active:scale-95 transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>新增事件
+              </button>
+            </div>
+            <div class="space-y-2">
+              ${selEventsHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function changeCalendarMonth(delta) {
+      calendarViewDate.setMonth(calendarViewDate.getMonth() + delta);
+      renderCurrentTab();
+    }
+
+    function goTodayCalendar() {
+      calendarViewDate = new Date();
+      selectedCalendarDate = getTodayStr();
+      renderCurrentTab();
+    }
+
+    function selectCalendarDate(dStr) {
+      selectedCalendarDate = dStr;
+      renderCurrentTab();
+    }
+
+    /* ---------- 女友專區 ---------- */
+    function renderGirlfriend() {
+      const gf = appData.girlfriend;
+      const cycle = getCyclePredictions();
+      const today = getTodayStr();
+      const daysTogether = gf.anniversaryDate ? diffDays(today, gf.anniversaryDate) + 1 : 0;
+
+      const prefSections = [
+        { key: 'food', label: '愛吃的美食', icon: 'utensils', color: 'rose' },
+        { key: 'drink', label: '飲料甜度冰塊', icon: 'cup-soda', color: 'amber' },
+        { key: 'style', label: '喜歡顏色／風格', icon: 'palette', color: 'purple' },
+        { key: 'wishlist', label: '送禮願望清單', icon: 'gift', color: 'emerald' },
+        { key: 'taboos', label: '過敏原／地雷禁忌', icon: 'alert-triangle', color: 'red' },
+      ];
+
+      const prefsHtml = prefSections.map(sec => {
+        const items = gf.preferences[sec.key] || [];
+        return `
+          <div class="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-800/50 border border-stone-100 dark:border-stone-800">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="${sec.icon}" class="w-3.5 h-3.5 text-rose-500"></i>${sec.label}
+              </span>
+              <button onclick="openAddPrefModal('${sec.key}', '${sec.label}')" class="text-[11px] text-rose-500 font-semibold flex items-center gap-0.5">
+                <i data-lucide="plus" class="w-3 h-3"></i>新增
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${items.length === 0 ? `<span class="text-[11px] text-stone-400">尚未新增</span>` : items.map((item, idx) => `
+                <span class="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-700">
+                  ${escapeHtml(item)}
+                  <button onclick="deletePrefItem('${sec.key}', ${idx})" class="text-stone-400 hover:text-rose-500 ml-0.5">&times;</button>
+                </span>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const historySorted = [...(gf.periodHistory || [])].sort().reverse();
+      const historyHtml = historySorted.length === 0
+        ? `<p class="text-xs text-stone-400 text-center py-2">尚無紀錄</p>`
+        : historySorted.map(dStr => `
+            <div class="flex items-center justify-between py-2 border-b border-stone-100 dark:border-stone-800 last:border-0 text-xs">
+              <span class="font-medium">${dStr}（開始日）</span>
+              <button onclick="deletePeriodRecord('${dStr}')" class="text-stone-400 hover:text-rose-500 p-1">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `).join('');
+
+      return `
+        <div class="space-y-4 animate-fade-in">
+          <!-- 基本檔案卡片 -->
+          <div class="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 p-4 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-500 flex items-center justify-center text-lg font-bold">
+                  ${escapeHtml(gf.nickname.slice(0, 1))}
+                </div>
+                <div>
+                  <h2 class="text-base font-bold">${escapeHtml(gf.nickname)}</h2>
+                  <p class="text-xs text-stone-500 dark:text-stone-400">在一起第 ${daysTogether} 天</p>
+                </div>
+              </div>
+              <button onclick="openEditGirlfriendModal()" class="px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-xs font-semibold active:scale-95 transition">編輯</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 text-xs pt-3 border-t border-stone-100 dark:border-stone-800">
+              <div class="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/50">
+                <p class="text-stone-400 text-[10px]">生日</p>
+                <p class="font-semibold mt-0.5">${gf.birthday || '未設定'}</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/50">
+                <p class="text-stone-400 text-[10px]">交往紀念日</p>
+                <p class="font-semibold mt-0.5">${gf.anniversaryDate || '未設定'}</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/50">
+                <p class="text-stone-400 text-[10px]">血型 / 衣服尺寸</p>
+                <p class="font-semibold mt-0.5">${escapeHtml(gf.bloodType || '-')} 型 / ${escapeHtml(gf.clothesSize || '-')}</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/50">
+                <p class="text-stone-400 text-[10px]">鞋子尺寸</p>
+                <p class="font-semibold mt-0.5">${escapeHtml(gf.shoeSize || '-')}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 經期紀錄與試算 -->
+          <div class="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 p-4 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold flex items-center gap-1.5">
+                <i data-lucide="droplet" class="w-4 h-4 text-lavender-500"></i>
+                經期紀錄與試算
+              </h3>
+              <button onclick="openPeriodSettingsModal()" class="text-xs text-stone-500 dark:text-stone-400 font-medium">週期設定</button>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-gradient-to-r from-lavender-100/70 to-rose-50 dark:from-purple-950/30 dark:to-rose-950/30 mb-3 flex items-center justify-between">
+              <div>
+                <p class="text-[11px] text-stone-500 dark:text-stone-400">目前狀態</p>
+                <p class="text-sm font-bold text-rose-600 dark:text-rose-300 mt-0.5">${cycle.statusLabel}</p>
+              </div>
+              <button onclick="openAddPeriodModal()" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-semibold active:scale-95 transition">
+                + 記錄開始日
+              </button>
+            </div>
+            <div class="text-[11px] text-stone-500 dark:text-stone-400 flex gap-4 mb-2">
+              <span>平均週期：<b>${gf.periodSettings.cycleLength} 天</b></span>
+              <span>持續天數：<b>${gf.periodSettings.duration} 天</b></span>
+            </div>
+            <div class="mt-2 max-h-40 overflow-y-auto no-scrollbar">
+              ${historyHtml}
+            </div>
+          </div>
+
+          <!-- 喜好與地雷清單 -->
+          <div class="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 p-4 shadow-xs space-y-2.5">
+            <h3 class="text-sm font-bold mb-1">喜好與地雷清單</h3>
+            ${prefsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------- 朋友清單 ---------- */
+    function renderFriends() {
+      const today = getTodayStr();
+      const cardsHtml = appData.friends.length === 0
+        ? `<div class="text-center py-10 text-xs text-stone-400">尚未新增朋友，點右上角開始建立你的社交圈吧</div>`
+        : appData.friends.map(f => {
+            const relatedEvents = appData.events
+              .filter(ev => ev.friendId === f.id)
+              .sort((a, b) => b.date.localeCompare(a.date));
+            const lastMeet = relatedEvents.find(ev => ev.date <= today);
+            return `
+              <div class="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 p-4 shadow-xs space-y-2.5">
+                <div class="flex items-start justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-mist-100 dark:bg-blue-900/40 text-mist-600 dark:text-blue-300 flex items-center justify-center font-bold">
+                      ${escapeHtml(f.name.slice(0, 1))}
+                    </div>
+                    <div>
+                      <h3 class="text-sm font-bold">${escapeHtml(f.name)}</h3>
+                      <span class="text-[10px] px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400">${escapeHtml(f.category || '朋友')}</span>
+                    </div>
+                  </div>
+                  <div class="flex gap-1">
+                    <button onclick="openEditFriendModal('${f.id}')" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="deleteFriend('${f.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-rose-500 hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>
+                <div class="text-xs text-stone-600 dark:text-stone-300 space-y-1 bg-stone-50 dark:bg-stone-800/50 p-3 rounded-2xl">
+                  ${f.birthday ? `<p><span class="text-stone-400">生日：</span>${f.birthday}</p>` : ''}
+                  ${f.preferences ? `<p><span class="text-stone-400">喜好／禁忌：</span>${escapeHtml(f.preferences)}</p>` : ''}
+                  ${f.memo ? `<p><span class="text-stone-400">備忘：</span>${escapeHtml(f.memo)}</p>` : ''}
+                  <p><span class="text-stone-400">上次見面：</span><b>${lastMeet ? lastMeet.date : '尚無紀錄'}</b></p>
+                </div>
+                <button onclick="openAddEventModal('${today}', 'friend_hangout', '${f.id}')" class="w-full py-2 rounded-xl bg-mist-50 dark:bg-blue-900/20 text-mist-600 dark:text-blue-300 text-xs font-semibold flex items-center justify-center gap-1 active:scale-[0.98] transition">
+                  <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>新增聚會日期
+                </button>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <div class="space-y-4 animate-fade-in">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-stone-500 dark:text-stone-400">共 ${appData.friends.length} 位朋友</h2>
+            <button onclick="openAddFriendModal()" class="px-3.5 py-2 rounded-xl bg-mist-500 text-white text-xs font-semibold flex items-center gap-1 shadow-xs active:scale-95 transition">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>新增朋友
+            </button>
+          </div>
+          <div class="space-y-3">
+            ${cardsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------- 設定與備份 ---------- */
+    function renderSettings() {
+      const pinOn = appData.settings.pinEnabled;
+      return `
+        <div class="space-y-4 animate-fade-in">
+          <!-- 資料備份與還原 -->
+          <div class="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 p-4 shadow-xs space-y-3">
+            <h3 class="text-sm font-bold flex items-center gap-1.5">
+              <i data-lucide="database" class="w-4 h-4 text-rose-500"></i>
+              本地端資料備份
+            </h3>
+            <p class="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
+              所有紀錄皆 100% 儲存在你的手機瀏覽器本地端（localStorage），不會上傳雲端。建議定期匯出 JSON 備份檔保存。
+            </p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="exportJsonBackup()" class="py-2.5 rounded-xl bg-rose-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i data-lucide="download" class="w-4 h-4"></i>匯出備份
+              </button>
+              <label class="py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4"></i>匯入還原
+                <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- 隱私與外觀 -->
+          <div class="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 p-4 shadow-xs space-y-3">
+            <h3 class="text-sm font-bold flex items-center gap-1.5">
+              <i data-lucide="shield-check" class="w-4 h-4 text-rose-500"></i>
+              隱私與外觀
+            </h3>
+            <div class="flex items-center justify-between py-2 border-b border-stone-100 dark:border-stone-800">
+              <div>
+                <p class="text-sm font-medium">4 位數 PIN 碼隱私鎖</p>
+                <p class="text-[11px] text-stone-400">${pinOn ? '已開啟（下次開啟需解鎖）' : '未開啟'}</p>
+              </div>
+              <button onclick="${pinOn ? 'disablePinLock()' : 'openSetPinModal()'}" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${pinOn ? 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300' : 'bg-rose-500 text-white'}">
+                ${pinOn ? '關閉' : '設定'}
+              </button>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <div>
+                <p class="text-sm font-medium">深色模式</p>
+                <p class="text-[11px] text-stone-400">切換淺色或深色介面</p>
+              </div>
+              <button onclick="toggleTheme()" class="px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-xs font-semibold">切換</button>
+            </div>
+          </div>
+
+          <!-- 危險區域 -->
+          <div class="rounded-3xl bg-white dark:bg-stone-900 border border-red-200/70 dark:border-red-900/40 p-4 shadow-xs">
+            <h3 class="text-sm font-bold text-red-600 dark:text-red-400 mb-2">清除資料</h3>
+            <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">此操作會清空所有本地端紀錄並恢復為預設空白狀態。</p>
+            <button onclick="openClearDataModal()" class="w-full py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50 text-xs font-semibold active:scale-[0.98] transition">
+              清除所有資料
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       4. Modal 彈窗與各種 CRUD 操作
+       ========================================================================== */
+    function openModal(title, bodyHtml) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    function closeModalOnBackdrop(e) {
+      if (e.target.id === 'modal-overlay') closeModal();
+    }
+
+    // 快速記錄今日經期
+    function quickLogPeriodToday() {
+      const today = getTodayStr();
+      if (!appData.girlfriend.periodHistory.includes(today)) {
+        appData.girlfriend.periodHistory.push(today);
+        saveData();
+        renderCurrentTab();
+        showToast('已記錄今日為經期第一天');
+      } else {
+        showToast('今天已經記錄過囉');
+      }
+    }
+
+    // 新增事件 Modal
+    function openAddEventModal(defaultDate, defaultType = 'gf_date', defaultFriendId = '') {
+      const friendOptions = appData.friends.map(f =>
+        `<option value="${f.id}" ${f.id === defaultFriendId ? 'selected' : ''}>${escapeHtml(f.name)}</option>`
+      ).join('');
+      openModal('新增行程／約會', `
+        <form onsubmit="submitNewEvent(event)" class="space-y-3.5 text-sm">
+          <div>
+            <label class="block text-xs font-medium text-stone-500 mb-1">日期</label>
+            <input type="date" name="date" value="${defaultDate || getTodayStr()}" required class="w-full px-3 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-500 mb-1">類型</label>
+            <select name="type" id="ev-type-select" onchange="toggleFriendSelect(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+              <option value="gf_date" ${defaultType === 'gf_date' ? 'selected' : ''}>女友約會</option>
+              <option value="anniversary" ${defaultType === 'anniversary' ? 'selected' : ''}>重要紀念日</option>
+              <option value="friend_hangout" ${defaultType === 'friend_hangout' ? 'selected' : ''}>朋友聚會／出遊</option>
+            </select>
+          </div>
+          <div id="ev-friend-group" class="${defaultType === 'friend_hangout' ? '' : 'hidden'}">
+            <label class="block text-xs font-medium text-stone-500 mb-1">關聯朋友（選填）</label>
+            <select name="friendId" class="w-full px-3 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+              <option value="">不指定</option>
+              ${friendOptions}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-500 mb-1">標題</label>
+            <input type="text" name="title" placeholder="例如：去淡水看夕陽" required class="w-full px-3 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-500 mb-1">備註（選填）</label>
+            <textarea name="note" rows="2" placeholder="地點、注意事項..." class="w-full px-3 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700"></textarea>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-rose-500 text-white font-semibold active:scale-[0.98] transition">儲存事件</button>
+        </form>
+      `);
+    }
+
+    function toggleFriendSelect(val) {
+      document.getElementById('ev-friend-group').classList.toggle('hidden', val !== 'friend_hangout');
+    }
+
+    function submitNewEvent(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      appData.events.push({
+        id: 'ev_' + Date.now(),
+        date: fd.get('date'),
+        type: fd.get('type'),
+        friendId: fd.get('type') === 'friend_hangout' ? fd.get('friendId') : '',
+        title: fd.get('title').trim(),
+        note: fd.get('note').trim()
+      });
+      saveData();
+      closeModal();
+      renderCurrentTab();
+      showToast('已新增事件');
+    }
+
+    function openEventDetailModal(evId) {
+      const ev = appData.events.find(x => x.id === evId);
+      if (!ev) return;
+      const friend = ev.friendId ? appData.friends.find(f => f.id === ev.friendId) : null;
+      const typeLabel = ev.type === 'gf_date' ? '女友約會' : ev.type === 'anniversary' ? '重要紀念日' : '朋友聚會';
+      openModal('事件詳情', `
+        <div class="space-y-3 text-sm">
+          <div class="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-800/60 space-y-1.5">
+            <p class="text-base font-bold">${escapeHtml(ev.title)}</p>
+            <p class="text-xs text-stone-500">${ev.date}・${typeLabel}${friend ? `・${escapeHtml(friend.name)}` : ''}</p>
+            ${ev.note ? `<p class="text-xs pt-2 border-t border-stone-200/70 dark:border-stone-700">${escapeHtml(ev.note)}</p>` : ''}
+          </div>
+          <button onclick="deleteEvent('${ev.id}')" class="w-full py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-semibold">刪除這個事件</button>
+        </div>
+      `);
+    }
+
+    function deleteEvent(evId) {
+      appData.events = appData.events.filter(x => x.id !== evId);
+      saveData();
+      closeModal();
+      renderCurrentTab();
+      showToast('已刪除事件');
+    }
+
+    // 編輯女友資料
+    function openEditGirlfriendModal() {
+      const gf = appData.girlfriend;
+      openModal('編輯女友基本資料', `
+        <form onsubmit="submitEditGirlfriend(event)" class="space-y-3 text-sm">
+          <div>
+            <label class="block text-xs text-stone-500 mb-1">暱稱</label>
+            <input type="text" name="nickname" value="${escapeHtml(gf.nickname)}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs text-stone-500 mb-1">生日</label>
+              <input type="date" name="birthday" value="${gf.birthday || ''}" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+            </div>
+            <div>
+              <label class="block text-xs text-stone-500 mb-1">交往紀念日</label>
+              <input type="date" name="anniversaryDate" value="${gf.anniversaryDate || ''}" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs text-stone-500 mb-1">血型</label>
+              <input type="text" name="bloodType" value="${escapeHtml(gf.bloodType || '')}" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+            </div>
+            <div>
+              <label class="block text-xs text-stone-500 mb-1">衣服尺寸</label>
+              <input type="text" name="clothesSize" value="${escapeHtml(gf.clothesSize || '')}" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+            </div>
+            <div>
+              <label class="block text-xs text-stone-500 mb-1">鞋子尺寸</label>
+              <input type="text" name="shoeSize" value="${escapeHtml(gf.shoeSize || '')}" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-rose-500 text-white font-semibold">儲存修改</button>
+        </form>
+      `);
+    }
+
+    function submitEditGirlfriend(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      Object.assign(appData.girlfriend, {
+        nickname: fd.get('nickname').trim(),
+        birthday: fd.get('birthday'),
+        anniversaryDate: fd.get('anniversaryDate'),
+        bloodType: fd.get('bloodType').trim(),
+        clothesSize: fd.get('clothesSize').trim(),
+        shoeSize: fd.get('shoeSize').trim()
+      });
+      saveData();
+      closeModal();
+      renderCurrentTab();
+      showToast('已更新女友檔案');
+    }
+
+    // 喜好清單新增/刪除
+    function openAddPrefModal(key, label) {
+      openModal(`新增${label}`, `
+        <form onsubmit="submitAddPref(event, '${key}')" class="space-y-3">
+          <input type="text" name="item" placeholder="輸入內容..." required autofocus class="w-full px-3 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-500 text-white text-sm font-semibold">加入清單</button>
+        </form>
+      `);
+    }
+
+    function submitAddPref(e, key) {
+      e.preventDefault();
+      const val = new FormData(e.target).get('item').trim();
+      if (!val) return;
+      if (!appData.girlfriend.preferences[key]) appData.girlfriend.preferences[key] = [];
+      appData.girlfriend.preferences[key].push(val);
+      saveData();
+      closeModal();
+      renderCurrentTab();
+      showToast('已新增項目');
+    }
+
+    function deletePrefItem(key, idx) {
+      appData.girlfriend.preferences[key].splice(idx, 1);
+      saveData();
+      renderCurrentTab();
+    }
+
+    // 經期新增與設定
+    function openAddPeriodModal() {
+      openModal('記錄經期第一天', `
+        <form onsubmit="submitAddPeriod(event)" class="space-y-3">
+          <input type="date" name="startDate" value="${getTodayStr()}" required class="w-full px-3 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-500 text-white text-sm font-semibold">儲存紀錄</button>
+        </form>
+      `);
+    }
+
+    function submitAddPeriod(e) {
+      e.preventDefault();
+      const dStr = new FormData(e.target).get('startDate');
+      if (!appData.girlfriend.periodHistory.includes(dStr)) {
+        appData.girlfriend.periodHistory.push(dStr);
+        saveData();
+        renderCurrentTab();
+        showToast('已更新經期紀錄');
+      }
+      closeModal();
+    }
+
+    function deletePeriodRecord(dStr) {
+      appData.girlfriend.periodHistory = appData.girlfriend.periodHistory.filter(x => x !== dStr);
+      saveData();
+      renderCurrentTab();
+      showToast('已刪除該筆紀錄');
+    }
+
+    function openPeriodSettingsModal() {
+      const ps = appData.girlfriend.periodSettings;
+      openModal('經期週期設定', `
+        <form onsubmit="submitPeriodSettings(event)" class="space-y-3 text-sm">
+          <div>
+            <label class="block text-xs text-stone-500 mb-1">平均週期天數（預設 28 天）</label>
+            <input type="number" name="cycleLength" min="20" max="45" value="${ps.cycleLength}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+          </div>
+          <div>
+            <label class="block text-xs text-stone-500 mb-1">經期持續天數（預設 5 天）</label>
+            <input type="number" name="duration" min="2" max="10" value="${ps.duration}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-500 text-white font-semibold">儲存設定</button>
+        </form>
+      `);
+    }
+
+    function submitPeriodSettings(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      appData.girlfriend.periodSettings = {
+        cycleLength: Number(fd.get('cycleLength')) || 28,
+        duration: Number(fd.get('duration')) || 5
+      };
+      saveData();
+      closeModal();
+      renderCurrentTab();
+      showToast('已更新週期試算參數');
+    }
+
+    // 朋友 CRUD
+    function openAddFriendModal() {
+      openFriendFormModal(null);
+    }
+
+    function openEditFriendModal(id) {
+      const f = appData.friends.find(x => x.id === id);
+      if (f) openFriendFormModal(f);
+    }
+
+    function openFriendFormModal(f) {
+      openModal(f ? '編輯朋友資料' : '新增朋友', `
+        <form onsubmit="submitFriendForm(event, '${f ? f.id : ''}')" class="space-y-3 text-sm">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs text-stone-500 mb-1">姓名／暱稱</label>
+              <input type="text" name="name" value="${f ? escapeHtml(f.name) : ''}" required class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+            </div>
+            <div>
+              <label class="block text-xs text-stone-500 mb-1">分類／認識管道</label>
+              <input type="text" name="category" placeholder="如：大學同學" value="${f ? escapeHtml(f.category || '') : ''}" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-stone-500 mb-1">生日（選填）</label>
+            <input type="date" name="birthday" value="${f ? f.birthday || '' : ''}" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+          </div>
+          <div>
+            <label class="block text-xs text-stone-500 mb-1">喜好／飲食習慣／禁忌</label>
+            <input type="text" name="preferences" placeholder="如：不吃牛、愛喝拿鐵" value="${f ? escapeHtml(f.preferences || '') : ''}" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+          </div>
+          <div>
+            <label class="block text-xs text-stone-500 mb-1">備忘錄</label>
+            <textarea name="memo" rows="2" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">${f ? escapeHtml(f.memo || '') : ''}</textarea>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-mist-500 text-white font-semibold">儲存</button>
+        </form>
+      `);
+    }
+
+    function submitFriendForm(e, editId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        id: editId || ('f_' + Date.now()),
+        name: fd.get('name').trim(),
+        category: fd.get('category').trim(),
+        birthday: fd.get('birthday'),
+        preferences: fd.get('preferences').trim(),
+        memo: fd.get('memo').trim()
+      };
+      if (editId) {
+        const idx = appData.friends.findIndex(x => x.id === editId);
+        if (idx !== -1) appData.friends[idx] = payload;
+      } else {
+        appData.friends.push(payload);
+      }
+      saveData();
+      closeModal();
+      renderCurrentTab();
+      showToast(editId ? '已更新朋友資料' : '已新增朋友');
+    }
+
+    function deleteFriend(id) {
+      appData.friends = appData.friends.filter(x => x.id !== id);
+      saveData();
+      renderCurrentTab();
+      showToast('已刪除朋友');
+    }
+
+    // 備份與還原
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `heartnote-backup-${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已下載備份檔案');
+    }
+
+    function importJsonBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (parsed && parsed.girlfriend && Array.isArray(parsed.events)) {
+            appData = parsed;
+            saveData();
+            applyTheme();
+            renderCurrentTab();
+            showToast('備份還原成功');
+          } else {
+            showToast('檔案格式不正確');
+          }
+        } catch (err) {
+          showToast('讀取 JSON 失敗');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    // 清除資料二次確認
+    function openClearDataModal() {
+      openModal('確認清除所有資料？', `
+        <div class="space-y-4 text-sm">
+          <p class="text-stone-600 dark:text-stone-300">這將刪除所有女友紀錄、經期歷史、朋友清單與日曆事件，且無法復原。確定要繼續嗎？</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="closeModal()" class="py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 font-semibold">取消</button>
+            <button onclick="confirmClearAllData()" class="py-2.5 rounded-xl bg-red-600 text-white font-semibold">確定清空</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function confirmClearAllData() {
+      localStorage.removeItem(STORAGE_KEY);
+      appData = getDefaultData();
+      saveData();
+      closeModal();
+      renderCurrentTab();
+      showToast('已重置為預設資料');
+    }
+
+    /* ==========================================================================
+       5. PIN 碼隱私鎖邏輯
+       ========================================================================== */
+    function checkPinLockOnStart() {
+      if (appData.settings.pinEnabled && appData.settings.pinCode.length === 4 && !isUnlocked) {
+        enteredPin = '';
+        updatePinDots();
+        document.getElementById('pin-lock-screen').classList.remove('hidden');
+        document.getElementById('pin-lock-screen').classList.add('flex');
+      }
+    }
+
+    function handlePinInput(num) {
+      if (enteredPin.length >= 4) return;
+      enteredPin += num;
+      updatePinDots();
+      if (enteredPin.length === 4) {
+        if (enteredPin === appData.settings.pinCode) {
+          isUnlocked = true;
+          document.getElementById('pin-lock-screen').classList.add('hidden');
+          document.getElementById('pin-lock-screen').classList.remove('flex');
+        } else {
+          document.getElementById('pin-lock-msg').textContent = '密碼錯誤，請再試一次';
+          document.getElementById('pin-lock-msg').classList.add('text-rose-500');
+          setTimeout(() => {
+            enteredPin = '';
+            updatePinDots();
+          }, 300);
+        }
+      }
+    }
+
+    function handlePinDelete() {
+      enteredPin = enteredPin.slice(0, -1);
+      updatePinDots();
+    }
+
+    function updatePinDots() {
+      const dots = document.querySelectorAll('#pin-dots > div');
+      dots.forEach((dot, idx) => {
+        if (idx < enteredPin.length) {
+          dot.classList.add('bg-rose-500', 'border-rose-500');
+        } else {
+          dot.classList.remove('bg-rose-500', 'border-rose-500');
+        }
+      });
+    }
+
+    function openSetPinModal() {
+      openModal('設定 4 位數 PIN 碼', `
+        <form onsubmit="submitSetPin(event)" class="space-y-3 text-sm">
+          <input type="password" name="pin" maxlength="4" pattern="\\d{4}" inputmode="numeric" placeholder="輸入 4 位數字" required class="w-full text-center tracking-[0.5em] text-xl px-3 py-3 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-500 text-white font-semibold">開啟隱私鎖</button>
+        </form>
+      `);
+    }
+
+    function submitSetPin(e) {
+      e.preventDefault();
+      const pin = new FormData(e.target).get('pin');
+      appData.settings.pinEnabled = true;
+      appData.settings.pinCode = pin;
+      isUnlocked = true;
+      saveData();
+      closeModal();
+      renderCurrentTab();
+      showToast('已開啟 PIN 碼隱私鎖');
+    }
+
+    function disablePinLock() {
+      appData.settings.pinEnabled = false;
+      appData.settings.pinCode = '';
+      saveData();
+      renderCurrentTab();
+      showToast('已關閉 PIN 碼隱私鎖');
+    }
+
+    // XSS 防護
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // 啟動 App
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      renderCurrentTab();
+      checkPinLockOnStart();
+    });
+  </script>
+</body>
+</html>
